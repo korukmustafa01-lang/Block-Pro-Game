@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Block Blast - Full Version</title>
+    <style>
+        body {
+            background-color: #2c3e50; color: white; font-family: 'Segoe UI', sans-serif;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh; margin: 0; overflow: hidden; user-select: none; touch-action: none;
+        }
+
+        /* ANA MENÜ */
+        #main-menu {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #34495e 0%, #2c3e50 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 20000;
+        }
+        #main-menu h1 { font-size: 48px; color: #f1c40f; text-shadow: 0 0 20px rgba(241, 196, 15, 0.4); margin-bottom: 5px; }
+        .menu-record { font-size: 18px; color: #bdc3c7; margin-bottom: 25px; }
+        
+        .btn-group { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+        .start-btn {
+            background: #f1c40f; color: #2c3e50; border: none; padding: 15px 45px;
+            font-size: 24px; font-weight: bold; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.3);
+        }
+        .music-toggle {
+            background: #5d6d7e; color: white; border: none; padding: 10px 20px;
+            font-size: 14px; border-radius: 10px; cursor: pointer;
+        }
+
+        /* OYUN ÜST PANEL */
+        #ui-header { display: none; gap: 15px; margin-bottom: 10px; align-items: center; }
+        .stat-box { background: #34495e; padding: 5px 12px; border-radius: 10px; border: 2px solid #5d6d7e; text-align: center; }
+        .stat-label { font-size: 10px; color: #bdc3c7; display: block; font-weight: bold; }
+        .stat-value { font-size: 18px; font-weight: bold; color: #f1c40f; }
+        .home-icon-btn {
+            background: #e74c3c; color: white; border: none; padding: 10px;
+            border-radius: 10px; cursor: pointer; font-size: 18px;
+        }
+
+        #game-area { display: none; flex-direction: column; align-items: center; }
+        #game-container { 
+            background-color: #34495e; padding: 15px; border-radius: 20px; text-align: center; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4); border: 3px solid #5d6d7e; position: relative;
+        }
+        #grid-board {
+            display: grid; grid-template-columns: repeat(6, 45px); grid-template-rows: repeat(6, 45px);
+            gap: 5px; background-color: #2c3e50; padding: 12px; border-radius: 10px;
+        }
+        .cell { width: 45px; height: 45px; background-color: #5d6d7e; border-radius: 6px; }
+
+        /* Neon Renkler */
+        .color-cyan { background-color: #00fbff !important; box-shadow: 0 0 10px #00fbff; border: 1px solid #fff; }
+        .color-red { background-color: #ff3e3e !important; box-shadow: 0 0 10px #ff3e3e; border: 1px solid #fff; }
+        .color-green { background-color: #39ff14 !important; box-shadow: 0 0 10px #39ff14; border: 1px solid #fff; }
+        .color-orange { background-color: #ff9f00 !important; box-shadow: 0 0 10px #ff9f00; border: 1px solid #fff; }
+        .color-purple { background-color: #cc00ff !important; box-shadow: 0 0 10px #cc00ff; border: 1px solid #fff; }
+        .color-blue { background-color: #1f51ff !important; box-shadow: 0 0 10px #1f51ff; border: 1px solid #fff; }
+        
+        #piece-container { margin-top: 25px; display: flex; gap: 15px; justify-content: center; min-height: 110px; }
+        .piece { display: flex; flex-direction: column; cursor: grab; }
+        .pixel-active { width: 28px; height: 28px; border-radius: 4px; }
+        .pixel-empty { width: 28px; height: 28px; }
+        
+        .dragging { position: fixed; pointer-events: none; z-index: 9999; display: flex; flex-direction: column; filter: brightness(1.2); }
+        .dragging .pixel-active { width: 45px; height: 45px; }
+
+        /* Overlay Butonları */
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(44, 62, 80, 0.95); border-radius: 20px;
+            display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10000;
+        }
+        .overlay button { 
+            background: #f1c40f; color: #2c3e50; border: none; padding: 10px 20px; 
+            font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 10px; min-width: 150px;
+        }
+        .secondary-btn { background: #95a5a6 !important; color: white !important; }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop><source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3" type="audio/mpeg"></audio>
+
+    <div id="main-menu">
+        <h1>BLOCK BLAST</h1>
+        <div class="menu-record">REKOR: <span id="menu-hs">0</span></div>
+        <div class="btn-group">
+            <button class="start-btn" onclick="startGame()">OYUNA BAŞLA</button>
+            <button id="music-btn" class="music-toggle" onclick="toggleMusic()">🎵 Müzik: Kapalı</button>
+        </div>
+    </div>
+
+    <div id="ui-header">
+        <button class="home-icon-btn" onclick="goToMenu()">🏠</button>
+        <div class="stat-box"><span class="stat-label">LEVEL</span><span id="level-val" class="stat-value">1</span></div>
+        <div class="stat-box"><span class="stat-label">SKOR</span><span id="score-val" class="stat-value">0</span></div>
+        <div class="stat-box"><span class="stat-label">REKOR</span><span id="high-score-val" class="stat-value">0</span></div>
+    </div>
+
+    <div id="game-area">
+        <div id="game-container">
+            <div id="game-over-overlay" class="overlay">
+                <h2 style="color: #e74c3c;">OYUN BİTTİ</h2>
+                <p id="final-score">Skor: 0</p>
+                <button onclick="resetGame(true)">TEKRAR DENE</button>
+                <button class="secondary-btn" onclick="goToMenu()">ANA MENÜ</button>
+            </div>
+            <div id="win-overlay" class="overlay">
+                <h2 style="color: #2ecc71;">LEVEL TAMAM!</h2>
+                <button onclick="nextLevel()">SIRADAKİ LEVEL</button>
+                <button class="secondary-btn" onclick="goToMenu()">ANA MENÜ</button>
+            </div>
+            <div id="grid-board"></div>
+            <div id="piece-container"></div>
+        </div>
+    </div>
+
+    <script>
+        const music = document.getElementById('bg-music');
+        const musicBtn = document.getElementById('music-btn');
+        let isMusicPlaying = false;
+
+        function toggleMusic() {
+            if (!isMusicPlaying) { music.play(); musicBtn.innerText = "🎵 Müzik: Açık"; }
+            else { music.pause(); musicBtn.innerText = "🎵 Müzik: Kapalı"; }
+            isMusicPlaying = !isMusicPlaying;
+        }
+
+        const boardElement = document.getElementById('grid-board');
+        const pieceContainer = document.getElementById('piece-container');
+        const scoreVal = document.getElementById('score-val');
+        const levelVal = document.getElementById('level-val');
+        const highScoreVal = document.getElementById('high-score-val');
+        const menuHS = document.getElementById('menu-hs');
+        
+        let score = 0; let level = 1;
+        let highScore = localStorage.getItem('blockBlastHS') || 0;
+        highScoreVal.innerText = highScore; menuHS.innerText = highScore;
+
+        let boardState = Array(36).fill(null);
+        let piecesInDock = [];
+        const shapes = [
+            { s: [[1, 1]], c: 'color-cyan' }, { s: [[1], [1]], c: 'color-red' },
+            { s: [[1, 1], [1, 1]], c: 'color-green' }, { s: [[1]], c: 'color-blue' },
+            { s: [[1, 1, 1]], c: 'color-purple' }, { s: [[1, 0], [1, 1]], c: 'color-orange' }
+        ];
+
+        function startGame() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('ui-header').style.display = 'flex';
+            document.getElementById('game-area').style.display = 'flex';
+            resetGame(true); // Her yeni başlangıçta sıfırla
+        }
+
+        function goToMenu() {
+            document.getElementById('main-menu').style.display = 'flex';
+            document.getElementById('ui-header').style.display = 'none';
+            document.getElementById('game-area').style.display = 'none';
+            document.getElementById('game-over-overlay').style.display = 'none';
+            document.getElementById('win-overlay').style.display = 'none';
+        }
+
+        function init() {
+            boardElement.innerHTML = '';
+            for (let i = 0; i < 36; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                boardElement.appendChild(cell);
+            }
+            generateNewPieces();
+        }
+
+        function generateNewPieces() {
+            pieceContainer.innerHTML = ''; piecesInDock = [];
+            for (let i = 0; i < 3; i++) {
+                const shape = shapes[Math.floor(Math.random() * shapes.length)];
+                piecesInDock.push(JSON.parse(JSON.stringify(shape)));
+                createPieceUI(shape, i);
+            }
+            checkGameOver();
+        }
+
+        function createPieceUI(shapeObj, index) {
+            const pieceDiv = document.createElement('div');
+            pieceDiv.className = 'piece';
+            shapeObj.s.forEach(row => {
+                const rowDiv = document.createElement('div'); rowDiv.style.display = 'flex';
+                row.forEach(v => {
+                    const p = document.createElement('div');
+                    p.className = v ? `pixel-active ${shapeObj.c}` : 'pixel-empty';
+                    rowDiv.appendChild(p);
+                });
+                pieceDiv.appendChild(rowDiv);
+            });
+            pieceDiv.onpointerdown = (e) => startDrag(e, pieceDiv, shapeObj, index);
+            pieceContainer.appendChild(pieceDiv);
+        }
+
+        function startDrag(e, originalEl, shapeObj, index) {
+            const dragEl = originalEl.cloneNode(true);
+            dragEl.classList.add('dragging'); document.body.appendChild(dragEl);
+            originalEl.style.visibility = 'hidden';
+            const onMove = (ev) => {
+                dragEl.style.left = ev.pageX - (dragEl.offsetWidth / 2) + 'px';
+                dragEl.style.top = ev.pageY - (dragEl.offsetHeight + 60) + 'px';
+            };
+            document.addEventListener('pointermove', onMove);
+            document.onpointerup = (ev) => {
+                document.removeEventListener('pointermove', onMove);
+                const dragRect = dragEl.getBoundingClientRect();
+                let bestIdx = -1; let minDistance = 40;
+                for (let i = 0; i < 36; i++) {
+                    const cellRect = boardElement.children[i].getBoundingClientRect();
+                    const dist = Math.hypot(cellRect.left - dragRect.left, cellRect.top - dragRect.top);
+                    if (dist < minDistance) { minDistance = dist; bestIdx = i; }
+                }
+                if (bestIdx !== -1 && canPlace(shapeObj.s, bestIdx)) {
+                    placeShape(shapeObj, bestIdx); originalEl.remove(); piecesInDock[index] = null;
+                    checkLines(() => {
+                        if (boardState.every(c => c === null)) document.getElementById('win-overlay').style.display = 'flex';
+                        else if (piecesInDock.every(p => p === null)) generateNewPieces();
+                        else checkGameOver();
+                    });
+                } else { originalEl.style.visibility = 'visible'; }
+                dragEl.remove();
+            };
+        }
+
+        function canPlace(shape, startIdx) {
+            const r0 = Math.floor(startIdx / 6), c0 = startIdx % 6;
+            for (let r = 0; r < shape.length; r++) {
+                for (let c = 0; c < shape[r].length; c++) {
+                    if (shape[r][c]) {
+                        const tr = r0 + r, tc = c0 + c;
+                        if (tr >= 6 || tc >= 6 || boardState[tr * 6 + tc] !== null) return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function placeShape(shapeObj, startIdx) {
+            const r0 = Math.floor(startIdx / 6), c0 = startIdx % 6;
+            shapeObj.s.forEach((row, r) => {
+                row.forEach((v, c) => {
+                    if (v) {
+                        const idx = (r0 + r) * 6 + (c0 + c);
+                        boardState[idx] = shapeObj.c;
+                        boardElement.children[idx].className = 'cell ' + shapeObj.c;
+                    }
+                });
+            });
+        }
+
+        function checkLines(callback) {
+            let rClear = [], cClear = [];
+            for (let i = 0; i < 6; i++) {
+                if (boardState.slice(i*6, (i+1)*6).every(v => v !== null)) rClear.push(i);
+                let colFull = true;
+                for (let j = 0; j < 6; j++) if (boardState[j*6 + i] === null) colFull = false;
+                if (colFull) cClear.push(i);
+            }
+            if (rClear.length + cClear.length > 0) {
+                score += (rClear.length + cClear.length) * 100; scoreVal.innerText = score;
+                if(score > highScore) { 
+                    highScore = score; localStorage.setItem('blockBlastHS', score); 
+                    highScoreVal.innerText = score; menuHS.innerText = score;
+                }
+                rClear.forEach(r => { for(let j=0; j<6; j++) clearCell(r*6+j); });
+                cClear.forEach(c => { for(let j=0; j<6; j++) clearCell(j*6+c); });
+            }
+            if(callback) callback();
+        }
+
+        function clearCell(idx) { boardState[idx] = null; boardElement.children[idx].className = 'cell'; }
+
+        function checkGameOver() {
+            const active = piecesInDock.filter(p => p !== null);
+            let possible = false;
+            for (const p of active) {
+                for (let i = 0; i < 36; i++) if (canPlace(p.s, i)) { possible = true; break; }
+                if (possible) break;
+            }
+            if (!possible && active.length > 0) {
+                document.getElementById('final-score').innerText = "Skor: " + score;
+                document.getElementById('game-over-overlay').style.display = 'flex';
+            }
+        }
+
+        function nextLevel() {
+            level++; levelVal.innerText = level;
+            document.getElementById('win-overlay').style.display = 'none';
+            generateNewPieces();
+        }
+
+        function resetGame(full) {
+            if(full) { level = 1; score = 0; levelVal.innerText = 1; scoreVal.innerText = 0; }
+            boardState = Array(36).fill(null);
+            document.getElementById('game-over-overlay').style.display = 'none';
+            document.getElementById('win-overlay').style.display = 'none';
+            init();
+        }
+    </script>
+</body>
+</html>
